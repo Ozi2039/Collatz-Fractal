@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#04050c" />
+    <meta
+      name="description"
+      content="Explore the Collatz fractal in 2D. Zoom, pan and compare the standard 3n+1 map with the 5n+1 variant."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Collatz Atlas — Explore the 3n+1 and 5n+1 fractals</title>
+    <script type="module" crossorigin src="./assets/index-BA9KaG3F.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ERRfZw8p.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas
+        id="fractal-canvas"
+        aria-label="Interactive 2D Collatz fractal. Scroll or pinch to zoom, drag to pan, and double-click to dive in."
+      ></canvas>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="top-scrim" aria-hidden="true"></div>
+      <div class="bottom-scrim" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand__mark" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="mark-grad" x1="6" y1="5" x2="39" y2="39" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#ffe3b0" />
+                <stop offset="0.52" stop-color="#ff9c5a" />
+                <stop offset="1" stop-color="#a06bff" />
+              </linearGradient>
+            </defs>
+            <circle cx="22" cy="22" r="20.25" fill="rgba(7, 9, 20, 0.55)" stroke="rgba(255, 255, 255, 0.16)" />
+            <path
+              d="M22 22C22 14.2 29.8 11.6 33 17.8C36.4 24.6 29.6 33 20.2 31.2C11.2 29.4 8.8 18.2 15.8 11.8"
+              stroke="url(#mark-grad)"
+              stroke-width="1.9"
+              stroke-linecap="round"
+            />
+            <circle cx="22" cy="22" r="3.3" fill="#ffd9a3" />
+            <circle cx="33" cy="17.8" r="1.7" fill="#ffb45e" />
+            <circle cx="15.8" cy="11.8" r="1.35" fill="#c19bff" />
+          </svg>
+          <div class="brand__copy">
+            <span class="brand__eyebrow">Complex dynamics <span class="brand__eyebrow-long">· Field guide 01</span></span>
+            <h1>Collatz <em>Atlas</em></h1>
+          </div>
+        </div>
+
+        <div class="topbar__actions">
+          <button
+            class="chip"
+            id="palette-btn"
+            type="button"
+            aria-label="Change color palette. Current palette: Ember"
+            title="Change color palette (P)"
+          >
+            <span class="chip__swatch" id="palette-swatch" aria-hidden="true"></span>
+            <span class="chip__text chip__label" id="palette-label">Ember</span>
+            <svg class="chip__icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M13 6.3A5.4 5.4 0 1 0 13.2 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+              <path d="M13.4 2.8v3.7H9.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button
+            class="chip chip--info"
+            id="info-btn"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="info-drawer"
+            title="About the fractal"
+          >
+            <svg class="chip__icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.3" />
+              <path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              <circle cx="8" cy="5" r="0.9" fill="currentColor" />
+            </svg>
+            <span class="chip__text">About <span class="chip__long">the map</span></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="hint" id="hint" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="5.5" y="2.5" width="9" height="15" rx="4.5" stroke="currentColor" stroke-width="1.2" />
+          <path d="M10 6v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+        </svg>
+        <span class="hint__desktop">Scroll to zoom · Drag to pan · Double-click to dive</span>
+        <span class="hint__touch">Pinch to zoom · Drag to pan · Tap to probe</span>
+      </div>
+
+      <div class="dock">
+        <section class="system-card glass" id="system-card" aria-label="Fractal controls">
+          <div class="card-head">
+            <span class="kicker">The map</span>
+            <span class="badge" id="regime-badge">3 → 1 conjecture</span>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="Choose a Collatz map">
+            <button class="mode-btn" type="button" data-k="3" aria-pressed="true">
+              <span class="mode-btn__formula">3n + 1</span>
+              <span class="mode-btn__desc">Standard Collatz</span>
+            </button>
+            <button class="mode-btn" type="button" data-k="5" aria-pressed="false">
+              <span class="mode-btn__formula">5n + 1</span>
+              <span class="mode-btn__desc">Variant map</span>
+            </button>
+          </div>
+
+          <p class="mode-copy" id="mode-copy">
+            Shortcut form: even n → n/2, odd n → (3n + 1)/2. Every positive integer tested so far
+            eventually reaches 1, but the conjecture is still unproven.
+          </p>
+
+          <div class="formula" aria-live="polite">
+            <span class="formula__label">Complex extension</span>
+            <span class="formula__line">
+              <span class="formula__fn"><i>f</i>(<i>z</i>) =</span>
+              <span class="frac">
+                <span class="frac__num" id="formula-num">4z + 1 − (2z + 1) cos(πz)</span>
+                <span class="frac__den">4</span>
+              </span>
+            </span>
+          </div>
+
+          <div class="depth-row">
+            <label for="depth">Step limit</label>
+            <output class="depth-value" id="depth-value" for="depth">256 steps</output>
+            <input id="depth" type="range" min="64" max="512" step="32" value="256" />
+          </div>
+
+          <div class="legend" aria-hidden="true">
+            <span class="legend__bar" id="legend-bar"></span>
+            <span>quick escape → slow escape · near-black = still bounded</span>
+          </div>
+        </section>
+
+        <section class="readout glass" aria-label="Cursor readout and zoom controls">
+          <div class="readout__fields">
+            <div class="field">
+              <span class="field__label">Cursor z</span>
+              <span class="field__value" id="cursor-value">Move to probe</span>
+            </div>
+            <div class="field">
+              <span class="field__label">Orbit</span>
+              <span class="field__value" id="orbit-value">—</span>
+            </div>
+          </div>
+          <div class="readout__bar">
+            <button class="icon-btn" id="zoom-out-btn" type="button" aria-label="Zoom out" title="Zoom out (−)">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button class="icon-btn" id="zoom-in-btn" type="button" aria-label="Zoom in" title="Zoom in (+)">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8h9M8 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button class="pill-btn" id="reset-btn" type="button" title="Reset view (0)">Reset</button>
+            <span class="zoom-level" id="zoom-level" title="Zoom relative to the home view">1.0×</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+
+      <aside
+        class="drawer glass"
+        id="info-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-title"
+        aria-hidden="true"
+        inert
+      >
+        <div class="drawer__top">
+          <span class="kicker">Field notes · 01</span>
+          <button class="drawer__close" id="drawer-close" type="button" aria-label="Close field notes">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <h2 id="drawer-title">An unsolved problem, <em>drawn in the plane.</em></h2>
+        <p class="drawer__lead">
+          The Collatz map is simple on whole numbers. Extend it smoothly into the complex plane,
+          iterate every point, and a fractal grows along the real line.
+        </p>
+
+        <section class="drawer__section">
+          <h3>The rule</h3>
+          <p>
+            Pick a starting number. If it is even, halve it. If it is odd, multiply it by 3 and add 1.
+            The Collatz conjecture says every positive integer eventually reaches 1. No one has
+            proved it, and no counterexample has been found.
+          </p>
+        </section>
+
+        <section class="drawer__section">
+          <h3>From integers to the plane</h3>
+          <p>
+            Cosine is +1 at even integers and −1 at odd integers, so one formula can switch between
+            the two rules. We use the shortcut form, which merges the halving after an odd step into
+            (k n + 1) / 2, with k = 3 or k = 5:
+          </p>
+          <div class="drawer__formula">
+            <span><i>f</i><sub>k</sub>(<i>z</i>) =</span>
+            <span class="frac">
+              <span class="frac__num">(<i>k</i> + 1)<i>z</i> + 1 − ((<i>k</i> − 1)<i>z</i> + 1) cos(π<i>z</i>)</span>
+              <span class="frac__den">4</span>
+            </span>
+          </div>
+          <p>
+            At every integer this gives exactly the shortcut Collatz step. Everywhere else it is a
+            smooth map on the complex plane.
+          </p>
+        </section>
+
+        <section class="drawer__section">
+          <h3>Reading the picture</h3>
+          <p>
+            Each pixel is a starting value <i>z</i>. The map repeats until the point leaves a circle
+            of radius 100. The color records how many steps that took. Fast escapes stay dark, slow
+            escapes brighten along the palette, and near-black islands are still bounded when the
+            step limit runs out.
+          </p>
+          <div class="drawer__scale" aria-hidden="true">
+            <div class="drawer__scale-bar" id="drawer-scale-bar"></div>
+            <div class="drawer__scale-labels"><span>quick escape</span><span>slow escape</span></div>
+          </div>
+        </section>
+
+        <section class="drawer__section">
+          <h3>3n + 1 versus 5n + 1</h3>
+          <p>
+            Both maps follow the same pattern, but their integer behavior is very different. The
+            standard 3n + 1 map appears to send every positive integer to 1. The 5n + 1 variant has
+            extra cycles, such as 13 → 33 → 83 → 208 → 104 → 52 → 26 → 13, and some orbits grow
+            without bound. Switch maps in the bottom panel to compare their shapes.
+          </p>
+        </section>
+
+        <section class="drawer__section">
+          <h3>Controls</h3>
+          <dl class="controls">
+            <div><dt>Scroll / pinch</dt><dd>Zoom toward the cursor</dd></div>
+            <div><dt>Drag</dt><dd>Move across the plane</dd></div>
+            <div><dt>Double-click</dt><dd>Dive in at that point</dd></div>
+            <div><dt>1 / 2</dt><dd>Switch between 3n + 1 and 5n + 1</dd></div>
+            <div><dt>P</dt><dd>Change the color palette</dd></div>
+            <div><dt>+ / − / 0</dt><dd>Zoom in, zoom out, reset the view</dd></div>
+          </dl>
+        </section>
+
+        <p class="drawer__foot">
+          Rendered live in your browser with WebGL 2. Colors show how long an orbit takes to escape,
+          not whether a real integer reaches 1.
+        </p>
+      </aside>
+
+      <div class="fallback" id="fallback" role="alert" hidden>
+        <strong>This fractal needs WebGL 2.</strong>
+        <span>Please open this page in a current version of Chrome, Firefox, Edge or Safari with hardware acceleration turned on.</span>
+      </div>
+    </div>
+
+  </body>
+</html>
